@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Asset;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ final class TopologyController extends Controller
 {
     public function index(): Response
     {
+        $this->authorize('viewAny', Asset::class);
         $assets = Asset::query()->with('segment:id,name,zone,cidr')->orderBy('name')->get();
         $severities = DB::table('finding_asset')
             ->join('findings', 'findings.id', '=', 'finding_asset.finding_id')
@@ -37,7 +39,7 @@ final class TopologyController extends Controller
         ]);
     }
 
-    public function savePositions(Request $request): RedirectResponse
+    public function savePositions(Request $request, ActivityLogger $activity): RedirectResponse
     {
         abort_unless($request->user()->role->canManageAssessments(), 403);
         $data = $request->validate(['positions' => ['required', 'array', 'max:256'], 'positions.*.id' => ['required', 'integer', 'exists:assets,id'], 'positions.*.x' => ['required', 'numeric', 'between:-10000,10000'], 'positions.*.y' => ['required', 'numeric', 'between:-10000,10000']]);
@@ -46,6 +48,7 @@ final class TopologyController extends Controller
                 Asset::whereKey($position['id'])->update(['map_x' => $position['x'], 'map_y' => $position['y']]);
             }
         });
+        $activity->record($request, $request->user(), 'asset.topology_updated', null, ['asset_count' => count($data['positions'])]);
 
         return back()->with('toast', ['type' => 'success', 'message' => 'Xaritadagi joylashuv saqlandi.']);
     }

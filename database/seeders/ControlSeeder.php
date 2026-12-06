@@ -12,15 +12,15 @@ final class ControlSeeder extends Seeder
     public function run(): void
     {
         $rows = [
-            ['NET-FW-01', 'Xavfsizlik devori', 'Firewall’da "hammasini rad etish" (default deny) qoidasi mavjud', 'Yuqori', 'CIS 12, ISO A.8.20'],
+            ['NET-FW-01', 'Xavfsizlik devori', 'Firewall‘da "hammasini rad etish" (default deny) qoidasi mavjud', 'Yuqori', 'CIS 12, ISO A.8.20'],
             ['NET-FW-02', 'Xavfsizlik devori', 'Firewall qoidalari kamida yiliga bir marta ko‘rib chiqiladi', 'O‘rta', 'CIS 12, ISO A.8.9'],
             ['NET-FW-03', 'Xavfsizlik devori', '"Any–Any" ruxsat qoidalari yo‘q', 'Yuqori', 'CIS 12, ISO A.8.20'],
             ['NET-FW-04', 'Xavfsizlik devori', 'Firewall boshqaruv paneli faqat boshqaruv tarmog‘idan ochiladi', 'Yuqori', 'CIS 4, ISO A.8.2'],
-            ['NET-FW-05', 'Xavfsizlik devori', 'Firewall firmware’i yangi va qo‘llab-quvvatlanadi', 'Yuqori', 'CIS 7, ISO A.8.8'],
+            ['NET-FW-05', 'Xavfsizlik devori', 'Firewall firmware‘i yangi va qo‘llab-quvvatlanadi', 'Yuqori', 'CIS 7, ISO A.8.8'],
             ['NET-SEG-01', 'Segmentatsiya', 'Serverlar, ofis va mehmon tarmoqlari alohida segmentlarda', 'Yuqori', 'CIS 12, ISO A.8.22'],
             ['NET-SEG-02', 'Segmentatsiya', 'DMZ ichki tarmoqdan firewall bilan ajratilgan', 'Yuqori', 'CIS 12, ISO A.8.22'],
             ['NET-SEG-03', 'Segmentatsiya', 'Mehmon Wi‑Fi ichki resurslarga kira olmaydi', 'Yuqori', 'CIS 12, ISO A.8.22'],
-            ['NET-SEG-04', 'Segmentatsiya', 'Boshqaruv (MGMT) tarmog‘i alohida VLAN’da', 'O‘rta', 'CIS 12, ISO A.8.22'],
+            ['NET-SEG-04', 'Segmentatsiya', 'Boshqaruv (MGMT) tarmog‘i alohida VLAN‘da', 'O‘rta', 'CIS 12, ISO A.8.22'],
             ['NET-ACC-01', 'Kirish va autentifikatsiya', 'Barcha tarmoq qurilmalarida standart parollar almashtirilgan', 'Kritik', 'CIS 4, ISO A.8.5'],
             ['NET-ACC-02', 'Kirish va autentifikatsiya', 'Administrator hisoblari uchun ko‘p omilli autentifikatsiya (MFA)', 'Yuqori', 'CIS 6, ISO A.8.5'],
             ['NET-ACC-03', 'Kirish va autentifikatsiya', 'Har bir administrator uchun shaxsiy hisob (umumiy "admin" yo‘q)', 'O‘rta', 'CIS 5, ISO A.8.2'],
@@ -37,7 +37,7 @@ final class ControlSeeder extends Seeder
             ['NET-WIF-02', 'Wi‑Fi', 'WEP/ochiq (parolsiz) tarmoqlar yo‘q', 'Kritik', 'CIS 12, ISO A.8.21'],
             ['NET-WIF-03', 'Wi‑Fi', 'Ruxsatsiz (rogue) kirish nuqtalari aniqlash tartibi bor', 'O‘rta', 'CIS 13, ISO A.8.16'],
             ['NET-WIF-04', 'Wi‑Fi', 'WPS o‘chirilgan', 'Past', 'CIS 4, ISO A.8.9'],
-            ['NET-PAT-01', 'Yangilanishlar va zaifliklar', 'Tarmoq qurilmalari firmware’i muntazam yangilanadi', 'Yuqori', 'CIS 7, ISO A.8.8'],
+            ['NET-PAT-01', 'Yangilanishlar va zaifliklar', 'Tarmoq qurilmalari firmware‘i muntazam yangilanadi', 'Yuqori', 'CIS 7, ISO A.8.8'],
             ['NET-PAT-02', 'Yangilanishlar va zaifliklar', 'Qo‘llab-quvvatlash muddati tugagan (EOL) qurilma/OT yo‘q', 'Yuqori', 'CIS 2, ISO A.8.8'],
             ['NET-PAT-03', 'Yangilanishlar va zaifliklar', 'Zaifliklar skaneri kamida chorakda bir marta ishlatiladi', 'O‘rta', 'CIS 7, ISO A.8.8'],
             ['NET-PAT-04', 'Yangilanishlar va zaifliklar', 'Aktivlar inventari dolzarb va mas‘ullari belgilangan', 'O‘rta', 'CIS 1, ISO A.5.9'],
@@ -63,7 +63,7 @@ final class ControlSeeder extends Seeder
             Control::updateOrCreate(['code' => $code], [
                 'category' => $category, 'title' => $title,
                 'description' => $title.'. Ushbu talab tashkilot tarmog‘ida bajarilganini tekshiring.',
-                'guidance' => 'Hujjatlar, qurilma sozlamalari va mas’ul xodim bilan suhbat orqali dalilni tekshiring.',
+                'guidance' => 'Hujjatlar, qurilma sozlamalari va mas‘ul xodim bilan suhbat orqali dalilni tekshiring.',
                 'severity_if_failed' => $severity, 'standards' => array_map('trim', explode(',', $standards)), 'is_active' => true,
             ]);
         }

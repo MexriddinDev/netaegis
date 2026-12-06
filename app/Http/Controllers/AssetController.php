@@ -8,6 +8,7 @@ use App\Models\Asset;
 use App\Models\ScanTarget;
 use App\Models\Segment;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,7 @@ final class AssetController extends Controller
         return Inertia::render('Assets/Index', [
             'assets' => $assets,
             'filters' => [...$request->only('search', 'type', 'zone', 'criticality', 'status', 'vulnerable'), 'authorized' => $request->has('authorized') ? $request->boolean('authorized') : null],
-            'editAsset' => $request->integer('edit') ? Asset::find($request->integer('edit')) : null,
+            'editAsset' => $request->user()->role->canManageAssessments() && $request->integer('edit') ? Asset::find($request->integer('edit')) : null,
             'segments' => Segment::orderBy('name')->get(['id', 'name', 'zone']),
             'owners' => User::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'canManage' => $request->user()->role->canManageAssessments(),
@@ -48,7 +49,7 @@ final class AssetController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ActivityLogger $activity): RedirectResponse
     {
         $this->authorize('create', Asset::class);
         $data = $request->validate($this->rules());
@@ -60,12 +61,13 @@ final class AssetController extends Controller
         }
         $data['authorized_by'] = ! empty($data['scan_authorized']) ? $request->user()->id : null;
         $data['authorized_at'] = ! empty($data['scan_authorized']) ? now() : null;
-        Asset::create($data);
+        $asset = Asset::create($data);
+        $activity->record($request, $request->user(), 'asset.created', $asset);
 
         return to_route('assets.index')->with('toast', ['type' => 'success', 'message' => 'Aktiv saqlandi.']);
     }
 
-    public function update(Request $request, Asset $asset): RedirectResponse
+    public function update(Request $request, Asset $asset, ActivityLogger $activity): RedirectResponse
     {
         $this->authorize('update', $asset);
         $data = $request->validate($this->rules($asset));
@@ -78,19 +80,21 @@ final class AssetController extends Controller
         $data['authorized_by'] = ! empty($data['scan_authorized']) ? $request->user()->id : null;
         $data['authorized_at'] = ! empty($data['scan_authorized']) ? ($asset->scan_authorized ? $asset->authorized_at : now()) : null;
         $asset->update($data);
+        $activity->record($request, $request->user(), 'asset.updated', $asset, ['changed' => array_keys($asset->getChanges())]);
 
         return to_route('assets.index')->with('toast', ['type' => 'success', 'message' => 'Aktiv yangilandi.']);
     }
 
-    public function destroy(Asset $asset): RedirectResponse
+    public function destroy(Request $request, Asset $asset, ActivityLogger $activity): RedirectResponse
     {
         $this->authorize('delete', $asset);
         $asset->delete();
+        $activity->record($request, $request->user(), 'asset.deleted', $asset);
 
         return to_route('assets.index')->with('toast', ['type' => 'success', 'message' => 'Aktiv o‘chirildi.']);
     }
 
-    public function bulk(Request $request): RedirectResponse
+    public function bulk(Request $request, ActivityLogger $activity): RedirectResponse
     {
         abort_unless($request->user()->role->canManageAssessments(), 403);
         $data = $request->validate([
@@ -110,6 +114,7 @@ final class AssetController extends Controller
                 };
             });
         });
+        $activity->record($request, $request->user(), 'asset.bulk_updated', null, ['action' => $data['action'], 'asset_ids' => $data['asset_ids']]);
 
         return back()->with('toast', ['type' => 'success', 'message' => 'Ommaviy amal bajarildi.']);
     }
@@ -123,7 +128,7 @@ final class AssetController extends Controller
             'model' => ['nullable', 'string', 'max:160'], 'firmware_version' => ['nullable', 'string', 'max:160'], 'segment_id' => ['nullable', 'exists:segments,id'],
             'location' => ['nullable', 'string', 'max:160'], 'owner_id' => ['nullable', 'exists:users,id'], 'criticality' => ['required', 'integer', 'between:1,5'],
             'environment' => ['required', Rule::in(['production', 'staging', 'development'])], 'status' => ['required', Rule::in(['active', 'inactive', 'decommissioned'])],
-            'tags' => ['nullable', 'array'], 'scan_authorized' => ['sometimes', 'boolean'], 'authorization_note' => ['nullable', 'string', 'max:2000'], 'notes' => ['nullable', 'string', 'max:5000'],
+            'tags' => ['nullable', 'array', 'max:40'], 'tags.*' => ['string', 'max:64'], 'scan_authorized' => ['sometimes', 'boolean'], 'authorization_note' => ['nullable', 'string', 'max:2000'], 'notes' => ['nullable', 'string', 'max:5000'],
         ];
     }
 }

@@ -20,13 +20,7 @@ final class RealDriver implements ScannerDriver
         }
         $services = [];
         $metadata = ['tls' => [], 'web' => []];
-        foreach ($ports as $port) {
-            $errno = 0;
-            $error = '';
-            $socket = @stream_socket_client('tcp://'.$asset->ip_address.':'.$port, $errno, $error, min($options->timeout, (float) config('netaegis.scan_connect_timeout', 2)), STREAM_CLIENT_CONNECT);
-            if (! is_resource($socket)) {
-                continue;
-            }
+        foreach ($this->openPorts($asset, $ports, $options) as $port => $socket) {
             stream_set_timeout($socket, 1);
             $banner = null;
             if (! in_array($port, [80, 8080, 8000, 8888], true)) {
@@ -45,6 +39,48 @@ final class RealDriver implements ScannerDriver
         }
 
         return new TargetResult($services !== [], $services, $metadata);
+    }
+
+    /** @param list<int> $ports
+     * @return array<int, resource>
+     */
+    private function openPorts(Asset $asset, array $ports, ScanOptions $options): array
+    {
+        $open = [];
+        $limit = max(1, min(64, $options->concurrency));
+        foreach (array_chunk($ports, $limit) as $batch) {
+            $pending = [];
+            foreach ($batch as $port) {
+                $errno = 0;
+                $error = '';
+                $socket = @stream_socket_client('tcp://'.$asset->ip_address.':'.$port, $errno, $error, 0, STREAM_CLIENT_CONNECT | STREAM_CLIENT_ASYNC_CONNECT);
+                if (! is_resource($socket)) {
+                    continue;
+                }
+                stream_set_blocking($socket, false);
+                $pending[$port] = $socket;
+            }
+            if ($pending === []) {
+                continue;
+            }
+
+            $read = [];
+            $write = array_values($pending);
+            $except = array_values($pending);
+            $seconds = (int) floor($options->timeout);
+            $microseconds = (int) (($options->timeout - $seconds) * 1_000_000);
+            @stream_select($read, $write, $except, $seconds, $microseconds);
+            foreach ($pending as $port => $socket) {
+                $connected = in_array($socket, $write, true) && ! in_array($socket, $except, true) && @stream_socket_get_name($socket, true) !== false;
+                if ($connected) {
+                    $open[$port] = $socket;
+                } else {
+                    fclose($socket);
+                }
+            }
+        }
+
+        return $open;
     }
 
     /** @return array{expires_at:?int,self_signed:bool,hostname_match:bool}|null */

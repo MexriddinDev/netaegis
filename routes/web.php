@@ -57,6 +57,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/scans', [ScanController::class, 'store'])->name('scans.store');
     Route::get('/scans/import', [ScanImportController::class, 'create'])->name('scans.import');
     Route::post('/scans/import/nmap', [ScanImportController::class, 'nmap'])->name('scans.import.nmap');
+    Route::post('/scans/import/csv/preview', [ScanImportController::class, 'previewCsv'])->name('scans.import.csv.preview');
     Route::post('/scans/import/csv', [ScanImportController::class, 'csv'])->name('scans.import.csv');
     Route::get('/scans/{scan}', [ScanController::class, 'show'])->name('scans.show');
     Route::get('/scans/{scan}/progress', [ScanController::class, 'progress'])->name('scans.progress');
@@ -85,6 +86,8 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
         Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::patch('/users/{user}/status', [UserController::class, 'status'])->name('users.status');
+        Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
         Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
         Route::get('/activity/export', [ActivityController::class, 'export'])->name('activity.export');
         Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.index');

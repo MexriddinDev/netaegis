@@ -11,6 +11,7 @@ use App\Models\Scan;
 use App\Services\FindingFactory;
 use App\Services\Scanner\Import\CsvFindingImporter;
 use App\Services\Scanner\Import\NmapXmlImporter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -46,11 +47,19 @@ final class ScanImportController extends Controller
         return to_route('scans.show', $scan)->with('toast', ['type' => 'success', 'message' => 'Nmap XML natijalari import qilindi.']);
     }
 
-    public function csv(Request $request, CsvFindingImporter $importer, FindingFactory $factory): RedirectResponse
+    public function previewCsv(Request $request, CsvFindingImporter $importer): JsonResponse
     {
         abort_unless(in_array($request->user()->role, [Role::Admin, Role::Auditor], true), 403);
         $data = $request->validate(['file' => ['required', 'file', 'max:10240', 'mimes:csv,txt']]);
-        $rows = $importer->parse(file_get_contents($data['file']->getRealPath()) ?: '');
+
+        return response()->json($importer->inspect(file_get_contents($data['file']->getRealPath()) ?: ''));
+    }
+
+    public function csv(Request $request, CsvFindingImporter $importer, FindingFactory $factory): RedirectResponse
+    {
+        abort_unless(in_array($request->user()->role, [Role::Admin, Role::Auditor], true), 403);
+        $data = $request->validate(['file' => ['required', 'file', 'max:10240', 'mimes:csv,txt'], 'mapping' => ['required', 'array'], 'mapping.*' => ['required', 'string', 'max:120']]);
+        $rows = $importer->parse(file_get_contents($data['file']->getRealPath()) ?: '', $data['mapping']);
         $unknown = [];
         foreach ($rows as $row) {
             $asset = Asset::where('ip_address', $row['host'])->first();

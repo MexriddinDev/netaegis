@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Models\Finding;
 use App\Models\User;
+use App\Notifications\FindingStatusChangedNotification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -51,6 +52,13 @@ final class FindingWorkflow
             $finding->save();
             $finding->comments()->create(['user_id' => $actor->id, 'type' => 'status_change', 'body' => $reason ?: "Holat $from dan $to ga o‘zgartirildi", 'meta' => ['from' => $from, 'to' => $to]]);
             DB::table('activity_logs')->insert(['user_id' => $actor->id, 'action' => 'finding.status_changed', 'subject_type' => Finding::class, 'subject_id' => $finding->id, 'properties' => json_encode(['from' => $from, 'to' => $to]), 'ip' => request()->ip(), 'user_agent' => request()->userAgent(), 'created_at' => now()]);
+
+            $finding->loadMissing(['assignee', 'reporter']);
+            foreach (collect([$finding->assignee, $finding->reporter])->filter()->unique('id') as $recipient) {
+                if ($recipient->id !== $actor->id) {
+                    $recipient->notify(new FindingStatusChangedNotification($finding, $from, $to));
+                }
+            }
 
             return $finding->refresh();
         });

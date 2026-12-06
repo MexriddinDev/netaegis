@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Command } from 'cmdk';
+import { Toaster, toast } from 'sonner';
 import {
     Bell, ChevronDown, ClipboardCheck, FileText, History,
     KanbanSquare, LayoutDashboard, Menu, Moon, Network, PanelLeftClose,
@@ -11,6 +12,8 @@ import { uz } from '@/locales/uz';
 import { useTheme, type ThemeChoice } from '@/hooks/useTheme';
 import type { SharedProps } from '@/types';
 import { Brand } from '@/components/ui/Brand';
+import { Avatar } from '@/components/ui/Avatar';
+import { Kbd } from '@/components/ui/Kbd';
 import { IconButton } from '@/components/ui/IconButton';
 
 type IconType = typeof LayoutDashboard;
@@ -21,11 +24,11 @@ type SearchResult = { id: number; title: string; detail: string | null; url: str
 const navGroups: { label: string; items: NavItem[] }[] = [
     { label: uz.navigation.main, items: [
         { key: 'dashboard', href: '/dashboard', icon: LayoutDashboard },
-        { key: 'assets', href: '/assets', icon: Server },
-        { key: 'topology', href: '/assets/topology', icon: Network },
+        { key: 'assets', href: '/assets', icon: Server, permission: 'assets' },
+        { key: 'topology', href: '/assets/topology', icon: Network, permission: 'topology' },
     ] },
     { label: uz.navigation.audit, items: [
-        { key: 'audits', href: '/audits', icon: ClipboardCheck },
+        { key: 'audits', href: '/audits', icon: ClipboardCheck, permission: 'audits' },
         { key: 'scans', href: '/scans', icon: Radar, permission: 'scans' },
         { key: 'findings', href: '/findings', icon: ShieldAlert },
         { key: 'board', href: '/findings/board', icon: KanbanSquare },
@@ -49,6 +52,7 @@ function canSee(permission: string | undefined, can: SharedProps['can']): boolea
 export function AppShell({ title, children }: { title: string; children: ReactNode }) {
     const { props, url } = usePage<SharedProps>();
     const { auth, can, counts, runningScan, notifications } = props;
+    const flashToast = props.flash?.toast;
     const { theme, setTheme } = useTheme();
     const [collapsed, setCollapsed] = useState(() => window.localStorage.getItem('netaegis.sidebar') === 'collapsed');
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -57,6 +61,17 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
     const [searchResults, setSearchResults] = useState<{ assets: SearchResult[]; findings: SearchResult[]; audits: SearchResult[] }>({ assets: [], findings: [], audits: [] });
     const [profileOpen, setProfileOpen] = useState(false);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+    useEffect(() => {
+        if (!flashToast) return;
+        const message = flashToast.message ?? flashToast.title;
+        if (!message) return;
+        const options = { description: flashToast.description, duration: 4000 };
+        if (flashToast.type === 'success') toast.success(message, options);
+        else if (flashToast.type === 'error') toast.error(message, options);
+        else if (flashToast.type === 'warning') toast.warning(message, options);
+        else toast.info(message, options);
+    }, [flashToast]);
 
     useEffect(() => {
         const handler = (event: KeyboardEvent) => {
@@ -108,7 +123,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
             {mobileOpen && <button className="mobile-backdrop" aria-label={uz.actions.close} onClick={() => setMobileOpen(false)} />}
             <aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobileOpen ? 'sidebar-mobile-open' : ''}`}>
                 <div className="sidebar-brand">
-                    <Link href="/dashboard" className="brand-link"><Brand compact={collapsed} /><span className="brand-name">{collapsed ? '' : 'NetAegis'}</span></Link>
+                    <Link href="/dashboard" className="brand-link"><Brand compact /><span className="brand-name">{collapsed ? '' : uz.appName}</span></Link>
                     <IconButton label={collapsed ? uz.actions.expandNavigation : uz.actions.collapseNavigation} onClick={toggleCollapsed} className="sidebar-collapse"><PanelLeftClose size={17} /></IconButton>
                 </div>
                 <nav className="sidebar-nav" aria-label={uz.actions.primaryNavigation}>
@@ -136,7 +151,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
                 </Link>}
                 <div className="sidebar-user">
                     {auth.user ? <>
-                        <span className="avatar avatar-sidebar">{auth.user.initials}</span>
+                        <Avatar name={auth.user.name} size="sm" />
                         {!collapsed ? <button className="sidebar-user-button" onClick={() => setProfileOpen((value) => !value)} aria-expanded={profileOpen}>
                             <span><b>{auth.user.name}</b><small>{uz.roles[auth.user.role]}</small></span><ChevronDown size={16} />
                         </button> : <button className="sidebar-user-collapsed" aria-label={auth.user.name} onClick={() => setProfileOpen((value) => !value)} />}
@@ -161,10 +176,10 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
                         <div className="breadcrumbs"><span>{title}</span></div>
                     </div>
                     <button className="topbar-search" onClick={() => setSearchOpen(true)} aria-label={`${uz.actions.search} Ctrl K`}>
-                        <Search size={16} /><span>{uz.actions.search}</span><kbd>Ctrl K</kbd>
+                        <Search size={16} /><span>{uz.actions.search}</span><Kbd>Ctrl K</Kbd>
                     </button>
                     <div className="topbar-actions">
-                        {canSee('scans', can) && <Link href="/scans/create" className="button button-primary button-sm"><Radar size={16} />{uz.actions.newScan}</Link>}
+                        {can.scans && typeof can.scans === 'object' && can.scans.create && <Link href="/scans/create" className="button button-primary button-sm"><Radar size={16} />{uz.actions.newScan}</Link>}
                         <div className="topbar-popover-anchor">
                             <IconButton label={uz.actions.notifications} onClick={() => setNotificationsOpen((value) => !value)} aria-expanded={notificationsOpen}>
                                 <Bell size={19} />{props.unreadNotifications > 0 && <span className="notification-dot">{props.unreadNotifications}</span>}
@@ -195,11 +210,12 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
                                 </Command.Group>)}
                                 {(['assets', 'findings', 'audits'] as const).map((kind) => searchResults[kind].length > 0 && <Command.Group key={kind} heading={uz.search[kind]}>{searchResults[kind].map((result) => <Command.Item key={`${kind}-${result.id}`} value={`${result.title} ${result.detail ?? ''}`} onSelect={() => { setSearchOpen(false); router.visit(result.url); }}><Search size={16} />{result.title}<span>{result.detail ?? uz.search.open}</span></Command.Item>)}</Command.Group>)}
                             </Command.List>
-                            <div className="command-footer"><span><kbd>↑</kbd><kbd>↓</kbd> {uz.search.navigate}</span><span><kbd>↵</kbd> {uz.search.open}</span><span><kbd>Esc</kbd> {uz.actions.close}</span></div>
+                            <div className="command-footer"><span><Kbd>↑</Kbd><Kbd>↓</Kbd> {uz.search.navigate}</span><span><Kbd>↵</Kbd> {uz.search.open}</span><span><Kbd>Esc</Kbd> {uz.actions.close}</span></div>
                         </Command>
                     </Dialog.Content>
                 </Dialog.Portal>
             </Dialog.Root>
+            <Toaster position="bottom-right" closeButton duration={4000} toastOptions={{ className: 'netaegis-toast' }} />
         </div>
     );
 }

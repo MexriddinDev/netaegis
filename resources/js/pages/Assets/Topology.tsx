@@ -41,7 +41,7 @@ function CoreNodeView({ data }: NodeProps<Node<{ label: string }, 'core'>>) {
 }
 
 function InternetNodeView() {
-    return <div className="topology-internet"><Handle type="source" position={Position.Bottom} /><Globe size={18} />Internet</div>;
+    return <div className="topology-internet"><Handle type="source" position={Position.Bottom} /><Globe size={18} />{uz.topology.internet}</div>;
 }
 
 const nodeTypes = { asset: AssetNodeView, zone: ZoneNodeView, core: CoreNodeView, internet: InternetNodeView };

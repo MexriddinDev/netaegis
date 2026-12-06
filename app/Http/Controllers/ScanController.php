@@ -6,8 +6,10 @@ namespace App\Http\Controllers;
 
 use App\Jobs\RunScanJob;
 use App\Models\Asset;
+use App\Models\Audit;
 use App\Models\Scan;
 use App\Services\ScanGuard;
+use App\Services\SettingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,11 +27,13 @@ final class ScanController extends Controller
         return Inertia::render('Scans/Index', ['scans' => Scan::with('starter:id,name')->latest()->paginate(15)]);
     }
 
-    public function create(Request $request): Response
+    public function create(Request $request, SettingService $settings): Response
     {
         $this->authorize('create', Scan::class);
+        $selectedAuditId = $request->integer('audit_id') ?: null;
+        $selectedAssetIds = $selectedAuditId ? Audit::findOrFail($selectedAuditId)->assets()->where('assets.status', 'active')->pluck('assets.id')->all() : [];
 
-        return Inertia::render('Scans/Create', ['assets' => Asset::active()->orderBy('name')->get(['id', 'name', 'type', 'ip_address', 'scan_authorized', 'criticality']), 'selectedAssetId' => $request->integer('asset_id') ?: null]);
+        return Inertia::render('Scans/Create', ['assets' => Asset::active()->orderBy('name')->get(['id', 'name', 'type', 'ip_address', 'scan_authorized', 'criticality']), 'audits' => Audit::whereIn('status', ['planned', 'in_progress'])->orderByDesc('id')->get(['id', 'code', 'title']), 'selectedAssetId' => $request->integer('asset_id') ?: null, 'selectedAssetIds' => $selectedAssetIds, 'selectedAuditId' => $selectedAuditId, 'defaultDriver' => $settings->get('scan_mode', config('netaegis.scan_driver', 'simulated')), 'defaultTimeout' => (float) $settings->get('scan_timeout', config('netaegis.scan_connect_timeout', 1.5))]);
     }
 
     public function store(Request $request, ScanGuard $guard): RedirectResponse
@@ -38,9 +42,10 @@ final class ScanController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:160'], 'type' => ['required', Rule::in(['discovery', 'ports', 'full', 'web_tls'])],
             'driver' => ['required', Rule::in(['simulated', 'real'])], 'asset_ids' => ['required', 'array', 'min:1', 'max:256'],
+            'audit_id' => ['nullable', 'integer', Rule::exists('audits', 'id')->whereIn('status', ['planned', 'in_progress'])],
             'ports_preset' => ['required', Rule::in(['top100', 'top1000', 'custom'])],
             'asset_ids.*' => ['required', 'integer', 'distinct', 'exists:assets,id'], 'ports' => ['nullable', 'array', 'max:1024'], 'ports.*' => ['integer', 'between:1,65535'],
-            'timeout' => ['nullable', 'numeric', 'between:0.2,10'],
+            'timeout' => ['nullable', 'numeric', 'between:0.5,5'],
         ]);
         if ($data['driver'] === 'real' && ! config('netaegis.allow_real_scan', true)) {
             abort(403);
@@ -52,7 +57,7 @@ final class ScanController extends Controller
         }
         $assets = Asset::whereIn('id', $data['asset_ids'])->get()->keyBy('id');
         $scan = DB::transaction(function () use ($data, $assets, $request, $guard): Scan {
-            $scan = Scan::create(['name' => $data['name'], 'type' => $data['type'], 'driver' => $data['driver'], 'status' => 'queued', 'options' => ['ports' => $data['ports'] ?? [22, 23, 21, 80, 443, 445, 3306, 3389, 5432, 5900, 6379, 9200], 'timeout' => $data['timeout'] ?? 1.5], 'total_targets' => count($data['asset_ids']), 'started_by' => $request->user()->id]);
+            $scan = Scan::create(['audit_id' => $data['audit_id'] ?? null, 'name' => $data['name'], 'type' => $data['type'], 'driver' => $data['driver'], 'status' => 'queued', 'options' => ['ports' => $data['ports'] ?? [22, 23, 21, 80, 443, 445, 3306, 3389, 5432, 5900, 6379, 9200], 'timeout' => $data['timeout'] ?? 1.5], 'total_targets' => count($data['asset_ids']), 'started_by' => $request->user()->id]);
             foreach ($data['asset_ids'] as $assetId) {
                 $asset = $assets->get($assetId);
                 try {
@@ -106,7 +111,7 @@ final class ScanController extends Controller
         abort_unless(in_array($scan->status, ['completed', 'failed', 'cancelled'], true), 422, 'Faqat yakunlangan skanni qayta ishga tushirish mumkin.');
         $targets = $scan->targets()->with('asset')->get();
         $next = DB::transaction(function () use ($request, $scan, $targets, $guard): Scan {
-            $rerun = Scan::create(['name' => $scan->name.' · qayta', 'type' => $scan->type, 'driver' => $scan->driver, 'status' => 'queued', 'options' => $scan->options, 'total_targets' => $targets->count(), 'started_by' => $request->user()->id]);
+            $rerun = Scan::create(['audit_id' => $scan->audit_id, 'name' => $scan->name.' · qayta', 'type' => $scan->type, 'driver' => $scan->driver, 'status' => 'queued', 'options' => $scan->options, 'total_targets' => $targets->count(), 'started_by' => $request->user()->id]);
             foreach ($targets as $target) {
                 try {
                     $guard->authorize($target->asset);

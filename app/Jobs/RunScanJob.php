@@ -8,12 +8,14 @@ use App\Models\AssetService;
 use App\Models\Finding;
 use App\Models\Scan;
 use App\Models\User;
+use App\Notifications\ScanFinishedNotification;
 use App\Services\FindingFactory;
 use App\Services\ScanGuard;
 use App\Services\Scanner\RealDriver;
 use App\Services\Scanner\RuleEngine;
 use App\Services\Scanner\ScanOptions;
 use App\Services\Scanner\SimulatedDriver;
+use App\Services\SettingService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -26,7 +28,7 @@ final class RunScanJob implements ShouldQueue
 
     public function __construct(public readonly int $scanId) {}
 
-    public function handle(ScanGuard $guard, SimulatedDriver $simulated, RealDriver $real, RuleEngine $rules, FindingFactory $findingFactory): void
+    public function handle(ScanGuard $guard, SimulatedDriver $simulated, RealDriver $real, RuleEngine $rules, FindingFactory $findingFactory, SettingService $settings): void
     {
         $scan = Scan::with('targets.asset')->findOrFail($this->scanId);
         if ($scan->status === 'cancelled') {
@@ -34,7 +36,7 @@ final class RunScanJob implements ShouldQueue
         }
         $scan->update(['status' => 'running', 'started_at' => now()]);
         $this->log($scan, 'info', 'Skanlash boshlandi.');
-        $options = new ScanOptions($scan->options['ports'] ?? [22, 23, 21, 80, 443, 445, 3306, 3389, 5432, 5900, 6379, 9200], (float) ($scan->options['timeout'] ?? 1.5));
+        $options = new ScanOptions($scan->options['ports'] ?? [22, 23, 21, 80, 443, 445, 3306, 3389, 5432, 5900, 6379, 9200], (float) ($scan->options['timeout'] ?? 1.5), (int) $settings->get('scan_concurrency', config('netaegis.scan_max_concurrency', 20)));
         $counters = ['hosts_up' => 0, 'open_ports' => 0, 'findings_new' => 0, 'findings_resolved' => 0];
         foreach ($scan->targets as $index => $target) {
             $scan->refresh();
@@ -103,6 +105,9 @@ final class RunScanJob implements ShouldQueue
             $scan->update(['finished_at' => now(), 'summary' => $counters]);
         }
         $this->log($scan, $scan->status === 'cancelled' ? 'warn' : 'success', $scan->status === 'cancelled' ? 'Skan foydalanuvchi tomonidan bekor qilindi.' : 'Skan yakunlandi.');
+        if ($scan->status === 'completed' && $scan->started_by) {
+            User::find($scan->started_by)?->notify(new ScanFinishedNotification($scan));
+        }
     }
 
     private function progress(Scan $scan, int $done): void

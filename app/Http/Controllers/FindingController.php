@@ -8,6 +8,8 @@ use App\Models\Asset;
 use App\Models\Finding;
 use App\Models\FindingTask;
 use App\Models\User;
+use App\Notifications\FindingAssignedNotification;
+use App\Services\ActivityLogger;
 use App\Services\CvssCalculator;
 use App\Services\FindingFactory;
 use App\Services\FindingWorkflow;
@@ -53,7 +55,7 @@ final class FindingController extends Controller
         ]);
     }
 
-    public function store(Request $request, FindingFactory $factory, CvssCalculator $cvss): RedirectResponse
+    public function store(Request $request, FindingFactory $factory, CvssCalculator $cvss, ActivityLogger $activity): RedirectResponse
     {
         $this->authorize('create', Finding::class);
         $data = $request->validate([
@@ -80,6 +82,10 @@ final class FindingController extends Controller
             unset($updates['due_date']);
         }
         $finding->update($updates);
+        $activity->record($request, $request->user(), 'finding.created', $finding, ['source' => 'manual', 'severity' => $finding->severity]);
+        if (! empty($updates['assignee_id'])) {
+            User::find($updates['assignee_id'])?->notify(new FindingAssignedNotification($finding));
+        }
 
         return to_route('findings.show', $finding)->with('toast', ['type' => 'success', 'message' => 'Zaiflik saqlandi.']);
     }
@@ -103,25 +109,31 @@ final class FindingController extends Controller
         return back()->with('toast', ['type' => 'success', 'message' => 'Zaiflik holati yangilandi.']);
     }
 
-    public function comment(Request $request, Finding $finding): RedirectResponse
+    public function comment(Request $request, Finding $finding, ActivityLogger $activity): RedirectResponse
     {
         $this->authorize('comment', $finding);
         $data = $request->validate(['body' => ['required', 'string', 'max:5000']]);
         $finding->comments()->create(['user_id' => $request->user()->id, 'type' => 'comment', 'body' => $data['body']]);
+        $activity->record($request, $request->user(), 'finding.commented', $finding);
 
         return back()->with('toast', ['type' => 'success', 'message' => 'Izoh qo‘shildi.']);
     }
 
-    public function assign(Request $request, Finding $finding): RedirectResponse
+    public function assign(Request $request, Finding $finding, ActivityLogger $activity): RedirectResponse
     {
         $this->authorize('create', Finding::class);
         $data = $request->validate(['assignee_id' => ['nullable', 'exists:users,id']]);
         if (! empty($data['assignee_id']) && ! User::whereKey($data['assignee_id'])->where('role', 'engineer')->exists()) {
-            return back()->withErrors(['assignee_id' => 'Mas’ul sifatida muhandisni tanlang.']);
+            return back()->withErrors(['assignee_id' => 'Mas‘ul sifatida muhandisni tanlang.']);
         }
+        $previousAssigneeId = $finding->assignee_id;
         $finding->update(['assignee_id' => $data['assignee_id'] ?? null]);
+        if ($finding->assignee_id && $finding->assignee_id !== $previousAssigneeId) {
+            User::find($finding->assignee_id)?->notify(new FindingAssignedNotification($finding));
+        }
+        $activity->record($request, $request->user(), 'finding.assigned', $finding, ['assignee_id' => $finding->assignee_id]);
 
-        return back()->with('toast', ['type' => 'success', 'message' => 'Mas’ul yangilandi.']);
+        return back()->with('toast', ['type' => 'success', 'message' => 'Mas‘ul yangilandi.']);
     }
 
     public function addTask(Request $request, Finding $finding): RedirectResponse

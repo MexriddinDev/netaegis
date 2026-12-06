@@ -12,12 +12,12 @@ final class ScanPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return $user->role !== Role::Engineer;
     }
 
     public function view(User $user, Scan $scan): bool
     {
-        return true;
+        return $user->role !== Role::Engineer;
     }
 
     public function create(User $user): bool

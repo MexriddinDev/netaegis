@@ -33,7 +33,7 @@ final class ActivityController extends Controller
         return response()->streamDownload(function () use ($activities): void {
             $output = fopen('php://output', 'wb');
             fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, ['Vaqt', 'Foydalanuvchi', 'Amal', 'Obyekt', 'ID', 'IP', 'Ma’lumotlar']);
+            fputcsv($output, ['Vaqt', 'Foydalanuvchi', 'Amal', 'Obyekt', 'ID', 'IP', 'Ma‘lumotlar']);
             foreach ($activities as $activity) {
                 fputcsv($output, [$activity->created_at?->toISOString(), $activity->user?->name ?? 'Tizim', $activity->action, $activity->subject_type, $activity->subject_id, $activity->ip, json_encode($activity->properties, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
             }

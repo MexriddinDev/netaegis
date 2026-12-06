@@ -20,7 +20,7 @@ it('generates a downloadable Uzbek PDF report', function (): void {
 
 it('generates an XLSX workbook in the PHP runtime with zip support', function (): void {
     if (! extension_loaded('zip')) {
-        $this->markTestSkipped('XLSX eksporti PHP zip kengaytmasi bor runtime’da tekshiriladi.');
+        $this->markTestSkipped('XLSX eksporti PHP zip kengaytmasi bor runtime‘da tekshiriladi.');
     }
 
     Storage::fake('local');

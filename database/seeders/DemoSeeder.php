@@ -71,10 +71,14 @@ final class DemoSeeder extends Seeder
         foreach ($rows as $index => [$name,$type,$ip,$segment,$criticality,$os,$vendor,$model,$firmware]) {
             $authorized = ! in_array($name, ['AD-01', 'PC-HR-02'], true);
             $engineer = $engineers[$index % max(1, $engineers->count())] ?? $auditor;
+            $tags = [$type, $segment];
+            if ($name === 'FILE-01') {
+                $tags[] = 'file_server';
+            }
             $assets[] = Asset::updateOrCreate(['ip_address' => $ip], [
                 'name' => $name, 'type' => $type, 'hostname' => mb_strtolower($name).'.netaegis.test', 'os' => $os, 'vendor' => $vendor, 'model' => $model, 'firmware_version' => $firmware,
                 'segment_id' => $segments[$segment]->id, 'location' => $segment, 'owner_id' => $engineer->id, 'criticality' => $criticality, 'environment' => 'production', 'status' => 'active',
-                'tags' => [$type, $segment], 'scan_authorized' => $authorized, 'authorization_note' => $authorized ? 'IT bo‘limi boshlig‘i ruxsati, 2026-11-01' : null,
+                'tags' => $tags, 'scan_authorized' => $authorized, 'authorization_note' => $authorized ? 'IT bo‘limi boshlig‘i ruxsati, 2026-11-01' : null,
                 'authorized_by' => $authorized ? $auditor->id : null, 'authorized_at' => $authorized ? now()->subDays(35) : null, 'map_x' => 10 + ($index % 7) * 13, 'map_y' => 12 + intdiv($index, 7) * 22,
             ]);
         }
@@ -189,9 +193,9 @@ final class DemoSeeder extends Seeder
     {
         $factory = app(FindingFactory::class);
         $manual = [
-            ['Switch’da standart administrator paroli', 'critical', $this->asset($assets, 'SW-ACCESS-01'), 'Parolni darhol almashtiring va faqat shaxsiy administrator hisoblaridan foydalaning.'],
-            ['Firewall’da Any–Any qoidasi mavjud', 'critical', $this->asset($assets, 'FW-CORE-01'), 'Qoidani minimal ruxsat tamoyili asosida qayta tuzing.'],
-            ['Mehmon Wi‑Fi’dan server segmentiga yo‘l ochiq', 'high', $this->asset($assets, 'AP-GUEST-01'), 'Mehmon VLAN’ini ichki tarmoqdan ACL orqali to‘liq ajrating.'],
+            ['Switch‘da standart administrator paroli', 'critical', $this->asset($assets, 'SW-ACCESS-01'), 'Parolni darhol almashtiring va faqat shaxsiy administrator hisoblaridan foydalaning.'],
+            ['Firewall‘da Any–Any qoidasi mavjud', 'critical', $this->asset($assets, 'FW-CORE-01'), 'Qoidani minimal ruxsat tamoyili asosida qayta tuzing.'],
+            ['Mehmon Wi‑Fi‘dan server segmentiga yo‘l ochiq', 'high', $this->asset($assets, 'AP-GUEST-01'), 'Mehmon VLAN‘ini ichki tarmoqdan ACL orqali to‘liq ajrating.'],
             ['VPN uchun MFA yoqilmagan', 'high', $this->asset($assets, 'RTR-EDGE-01'), 'Masofaviy kirish uchun ko‘p omilli autentifikatsiyani yoqing.'],
             ['Zaxira nusxadan tiklash sinovi o‘tkazilmagan', 'medium', $this->asset($assets, 'BACKUP-01'), 'Tiklash sinovini rejalashtirib, natijani hujjatlashtiring.'],
             ['Router jurnallari markaziy serverga yuborilmayapti', 'medium', $this->asset($assets, 'RTR-EDGE-01'), 'Syslog yoki SIEM serveriga xavfsiz jurnal uzatishni sozlang.'],
@@ -237,7 +241,7 @@ final class DemoSeeder extends Seeder
         $findings = Finding::orderBy('id')->get();
         foreach ($findings->take(8) as $finding) {
             foreach (range(1, 3) as $commentIndex) {
-                $finding->comments()->create(['user_id' => $commentIndex % 2 ? $auditor->id : $admin->id, 'type' => 'comment', 'body' => ['Tekshiruv natijasi qayd etildi.', 'Mas’ul bo‘limga tavsiya yuborildi.', 'Bajarilish muddati kelishildi.'][$commentIndex - 1], 'created_at' => now()->subDays($commentIndex), 'updated_at' => now()->subDays($commentIndex)]);
+                $finding->comments()->create(['user_id' => $commentIndex % 2 ? $auditor->id : $admin->id, 'type' => 'comment', 'body' => ['Tekshiruv natijasi qayd etildi.', 'Mas‘ul bo‘limga tavsiya yuborildi.', 'Bajarilish muddati kelishildi.'][$commentIndex - 1], 'created_at' => now()->subDays($commentIndex), 'updated_at' => now()->subDays($commentIndex)]);
             }
         }
         foreach ($findings->take(5) as $finding) {

@@ -27,7 +27,7 @@ final class FindingsExport implements FromCollection, ShouldAutoSize, WithEvents
 
     public function headings(): array
     {
-        return ['Kod', 'Sarlavha', 'Jiddiylik', 'Holat', 'CVSS', 'Aktivlar', 'Mas’ul', 'Muddat', 'Tavsiya'];
+        return ['Kod', 'Sarlavha', 'Jiddiylik', 'Holat', 'CVSS', 'Aktivlar', 'Mas‘ul', 'Muddat', 'Tavsiya'];
     }
 
     public function registerEvents(): array

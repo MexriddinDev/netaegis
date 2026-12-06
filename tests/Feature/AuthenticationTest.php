@@ -13,6 +13,10 @@ it('builds live dashboard metrics and thirty-day chart data', function (): void 
         ->has('metrics.score')
         ->has('trend', 30)
         ->has('severity', 5)
+        ->has('dueSoonCount')
+        ->has('recentActivity')
+        ->has('recentScans')
+        ->has('myFindings')
     );
 });
 
@@ -29,7 +33,11 @@ it('allows active users to login and rejects inactive users', function (): void 
     $active = User::factory()->create(['email' => 'auditor@example.test', 'password' => 'secret', 'role' => 'auditor']);
     $this->post('/login', ['email' => $active->email, 'password' => 'secret'])->assertRedirect('/dashboard');
     $this->assertAuthenticatedAs($active);
+    $this->assertDatabaseHas('activity_logs', ['user_id' => $active->id, 'action' => 'auth.login']);
     auth()->logout();
     $inactive = User::factory()->create(['email' => 'inactive@example.test', 'password' => 'secret', 'is_active' => false]);
     $this->from('/login')->post('/login', ['email' => $inactive->email, 'password' => 'secret'])->assertSessionHasErrors('email');
+    $this->assertDatabaseHas('activity_logs', ['user_id' => $inactive->id, 'action' => 'auth.login_failed']);
+    $this->post('/login', ['email' => 'missing@example.test', 'password' => 'invalid'])->assertSessionHasErrors('email');
+    $this->assertDatabaseHas('activity_logs', ['action' => 'auth.login_failed', 'subject_id' => null]);
 });

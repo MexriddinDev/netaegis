@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, Radar } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -17,7 +17,7 @@ export default function Show({ audit, controlEvidence, canUpdate }: { audit: Aud
     const nextStatusLabel = nextStatus ? nextActions[nextStatus] : undefined;
     return <AppShell title={uz.navigation.audits}><div className="page-shell">
         <Link href="/audits" className="back-link"><ArrowLeft size={16} />{uz.navigation.audits}</Link>
-        <div className="dashboard-heading audit-heading"><div><span className="audit-code">{audit.code} · {uz.audits.standards[audit.standard]}</span><h1 className="page-title">{audit.title}</h1><p className="body-muted">{uz.audits.statuses[audit.status]} · {audit.start_date} — {audit.end_date}</p>{audit.final_score !== null && audit.final_score !== undefined && <p className="body-muted">{uz.audits.finalScore}: {audit.final_score} / 100</p>}</div>{canUpdate && nextStatus && <Button variant="primary" onClick={() => router.patch(`/audits/${audit.id}/status`, { status: nextStatus }, { preserveScroll: true })}>{nextStatusLabel}</Button>}</div>
+        <div className="dashboard-heading audit-heading"><div><span className="audit-code">{audit.code} · {uz.audits.standards[audit.standard]}</span><h1 className="page-title">{audit.title}</h1><p className="body-muted">{uz.audits.statuses[audit.status]} · {audit.start_date} — {audit.end_date}</p>{audit.final_score !== null && audit.final_score !== undefined && <p className="body-muted">{uz.audits.finalScore}: {audit.final_score} / 100</p>}</div><div className="dashboard-heading-actions">{canUpdate && audit.status === 'in_progress' && <Link className="button button-secondary" href={`/scans/create?audit_id=${audit.id}`}><Radar size={16} />{uz.actions.newScan}</Link>}{canUpdate && nextStatus && <Button variant="primary" onClick={() => router.patch(`/audits/${audit.id}/status`, { status: nextStatus }, { preserveScroll: true })}>{nextStatusLabel}</Button>}</div></div>
         <Card title={uz.audits.checklist} action={<span>{completed}/{audit.controls.length} · {uz.audits.progress}</span>}>
             <div className="checklist-list">{audit.controls.map((control) => <ControlRow key={control.id} control={control} assets={audit.assets} evidence={controlEvidence[control.pivot.id] ?? []} canUpdate={canUpdate} />)}</div>
         </Card>

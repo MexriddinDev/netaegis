@@ -19,7 +19,7 @@ final class HandleInertiaRequests extends Middleware
         $openStatuses = ['new', 'confirmed', 'in_progress', 'retest'];
         $criticalHighCount = $user ? Finding::whereIn('status', $openStatuses)->whereIn('severity', ['critical', 'high'])->count() : 0;
         $myOpenCount = $user && $user->role?->value === 'engineer' ? Finding::where('assignee_id', $user->id)->whereIn('status', $openStatuses)->count() : 0;
-        $runningScan = $user ? Scan::whereIn('status', ['queued', 'running'])->latest('id')->first(['id', 'name', 'progress']) : null;
+        $runningScan = $user && $user->role?->value !== 'engineer' ? Scan::whereIn('status', ['queued', 'running'])->latest('id')->first(['id', 'name', 'progress']) : null;
         $notifications = $user ? $user->notifications()->latest()->limit(6)->get()->map(fn ($notification): array => [
             'id' => $notification->id,
             'title' => $notification->data['title'] ?? 'NetAegis',
@@ -41,11 +41,12 @@ final class HandleInertiaRequests extends Middleware
                 'theme' => $user->theme ?? 'system',
             ] : null],
             'can' => [
-                'assets' => ['create' => in_array($user?->role?->value, ['admin', 'auditor'], true)],
-                'audits' => ['create' => in_array($user?->role?->value, ['admin', 'auditor'], true)],
-                'scans' => ['create' => in_array($user?->role?->value, ['admin', 'auditor'], true), 'view' => $user !== null],
+                'assets' => ['view' => $user !== null, 'create' => in_array($user?->role?->value, ['admin', 'auditor'], true)],
+                'topology' => ['view' => $user !== null],
+                'audits' => ['view' => $user !== null, 'create' => in_array($user?->role?->value, ['admin', 'auditor'], true)],
+                'scans' => ['create' => in_array($user?->role?->value, ['admin', 'auditor'], true), 'view' => in_array($user?->role?->value, ['admin', 'auditor', 'manager'], true)],
                 'findings' => ['create' => in_array($user?->role?->value, ['admin', 'auditor'], true)],
-                'reports' => ['create' => in_array($user?->role?->value, ['admin', 'auditor', 'manager'], true)],
+                'reports' => ['view' => $user !== null, 'create' => in_array($user?->role?->value, ['admin', 'auditor', 'manager'], true)],
                 'users' => ['manage' => $user?->role?->value === 'admin'],
                 'settings' => ['manage' => $user?->role?->value === 'admin'],
             ],

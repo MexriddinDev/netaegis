@@ -33,8 +33,12 @@
     <div class="muted">Tayyorlangan: {{ $generatedAt->timezone('Asia/Tashkent')->format('d.m.Y H:i') }} · Maxfiy</div>
 </header>
 
-<h2>Qisqacha ma’lumot</h2>
-<p>Ushbu hujjat NetAegis xavfsizlik auditi tizimida qayd etilgan ochiq zaifliklar va ularni bartaraf etish tavsiyalarini jamlaydi. Topilmalarni aktiv egasi bilan ko‘rib chiqing va belgilangan muddatda tuzating.</p>
+<h2>Qisqacha ma‘lumot</h2>
+<p>{{ $audit?->title ?? 'Umumiy audit' }} doirasida {{ $assetCount }} ta aktiv va {{ $controlCount }} ta nazorat tekshirildi. Umumiy xavfsizlik bali — {{ $score }}/100 ({{ $grade }} daraja). Jami {{ $findings->count() }} ta ochiq zaiflik aniqlandi: {{ $findings->where('severity','critical')->count() }} tasi kritik, {{ $findings->where('severity','high')->count() }} tasi yuqori jiddiylikda.</p>
+<p>{{ $summary }}</p>
+@if($findings->where('severity','critical')->isNotEmpty())<p>Kritik jiddiylikdagi {{ $findings->where('severity','critical')->count() }} ta zaiflikni birinchi navbatda, {{ $criticalSlaDays }} kun ichida bartaraf etish tavsiya etiladi.</p>@elseif($findings->where('severity','high')->isEmpty())<p>Kritik va yuqori jiddiylikdagi ochiq zaiflik aniqlanmadi.</p>@endif
+@if($findings->filter(fn ($finding) => $finding->due_date?->isPast())->isNotEmpty())<p>{{ $findings->filter(fn ($finding) => $finding->due_date?->isPast())->count() }} ta zaiflikning tuzatish muddati o‘tib ketgan.</p>@endif
+@if($audit && $controlCount > 0)<p>Tekshirilgan nazoratlarning {{ (int) round($controlCounts['compliant'] / $controlTotal * 100) }}% i talabga to‘liq mos, {{ (int) round($controlCounts['partial'] / $controlTotal * 100) }}% i qisman mos, {{ (int) round($controlCounts['non_compliant'] / $controlTotal * 100) }}% i mos emas.</p>@endif
 <table class="summary"><tr>
     <td><span class="muted">Ochiq topilmalar</span><strong>{{ $findings->count() }}</strong></td>
     <td><span class="muted">Kritik</span><strong>{{ $findings->where('severity','critical')->count() }}</strong></td>
@@ -50,7 +54,7 @@
             <tbody>
                 <tr><td colspan="3"><strong>Tavsif:</strong> {{ $finding->description }}</td></tr>
                 <tr><td colspan="3"><strong>Tavsiya:</strong> {{ $finding->recommendation }}</td></tr>
-                <tr><td colspan="3"><strong>Aktivlar:</strong> {{ $finding->assets->pluck('name')->implode(', ') ?: 'Belgilanmagan' }} · <strong>Mas’ul:</strong> {{ $finding->assignee?->name ?? 'Belgilanmagan' }} · <strong>Muddat:</strong> {{ $finding->due_date?->format('d.m.Y') ?? 'Belgilanmagan' }}</td></tr>
+                <tr><td colspan="3"><strong>Aktivlar:</strong> {{ $finding->assets->pluck('name')->implode(', ') ?: 'Belgilanmagan' }} · <strong>Mas‘ul:</strong> {{ $finding->assignee?->name ?? 'Belgilanmagan' }} · <strong>Muddat:</strong> {{ $finding->due_date?->format('d.m.Y') ?? 'Belgilanmagan' }}</td></tr>
             </tbody>
         </table>
         <br>
@@ -58,6 +62,8 @@
 @empty
     <p>Ushbu hisobot doirasida ochiq zaiflik topilmadi.</p>
 @endforelse
+<h2>Keyingi qadamlar</h2>
+<ul>@foreach($nextSteps as $step)<li>{{ $step }}</li>@endforeach</ul>
 <footer>NetAegis · {{ $report->title }} <span style="float:right">Sahifa <span class="page-number"></span></span></footer>
 </body>
 </html>

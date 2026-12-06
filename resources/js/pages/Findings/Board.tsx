@@ -8,6 +8,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { SeverityBadge } from '@/components/ui/SeverityBadge';
 import { uz } from '@/locales/uz';
 
 type Status = 'new' | 'confirmed' | 'in_progress' | 'retest';
@@ -18,7 +19,7 @@ const columns: Status[] = ['new', 'confirmed', 'in_progress', 'retest'];
 function FindingCard({ finding, movable }: { finding: Finding; movable: boolean }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: finding.id, disabled: !movable });
     return <article ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={`board-card${isDragging ? ' board-card-dragging' : ''}`}>
-        <div className="board-card-top"><span className={`severity-label severity-${finding.severity}`}>{uz.findings.severities[finding.severity]}</span>{movable && <button className="board-grip" type="button" aria-label={uz.findings.board} {...attributes} {...listeners}><GripVertical size={17} /></button>}</div>
+        <div className="board-card-top"><SeverityBadge severity={finding.severity} size="sm" />{movable && <button className="board-grip" type="button" aria-label={uz.findings.board} {...attributes} {...listeners}><GripVertical size={17} /></button>}</div>
         <Link href={`/findings/${finding.id}`} className="board-card-title">{finding.title}</Link>
         <small className="audit-code">{finding.code}</small>
         <div className="board-card-meta"><span>{finding.assets.map((asset) => asset.name).join(', ') || '—'}</span><span>{finding.due_date ?? '—'}</span></div>

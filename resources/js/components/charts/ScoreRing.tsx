@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { GradeBadge } from '@/components/ui/GradeBadge';
+import { uz } from '@/locales/uz';
 
 interface ScoreRingProps {
     score: number | null;
@@ -11,7 +13,7 @@ const gradeColor: Record<string, string> = {
     A: 'var(--grade-a)', B: 'var(--grade-b)', C: 'var(--grade-c)', D: 'var(--grade-d)', F: 'var(--grade-f)',
 };
 
-export function ScoreRing({ score, grade = '—', label = 'Xavfsizlik bali', size = 240 }: ScoreRingProps) {
+export function ScoreRing({ score, grade = '—', label = uz.dashboard.score, size = 240 }: ScoreRingProps) {
     const [shown, setShown] = useState(0);
     const safeScore = score === null ? 0 : Math.max(0, Math.min(100, score));
     useEffect(() => {
@@ -47,7 +49,7 @@ export function ScoreRing({ score, grade = '—', label = 'Xavfsizlik bali', siz
             <div className="score-center">
                 <strong>{score === null ? '—' : shown}</strong>
                 <span>/ 100</span>
-                <span className="score-grade"><b style={{ backgroundColor: gradeColor[grade] ?? 'var(--surface-3)' }}>{grade}</b>{grade === '—' ? 'Baholanmagan' : `${grade} daraja`}</span>
+                <span className="score-grade"><GradeBadge grade={grade} />{grade === '—' ? uz.dashboard.unrated : uz.dashboard.gradeName(grade)}</span>
             </div>
         </div>
     );

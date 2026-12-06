@@ -117,4 +117,22 @@ npm run build
 
 ## Loyiha tasvirlari
 
-Interfeys skrinshotlarini `docs/screenshots/` papkasiga joylashtirish mumkin.
+### Kirish sahifasi
+
+![NetAegis kirish sahifasi](docs/screenshots/login.png)
+
+### Boshqaruv paneli — 1440 px
+
+![NetAegis dashboard, desktop](docs/screenshots/dashboard-1440.png)
+
+### Boshqaruv paneli — 320 px
+
+![NetAegis dashboard, mobil](docs/screenshots/dashboard-320.png)
+
+### Boshqaruv paneli — 1920 px
+
+![NetAegis dashboard, keng ekran](docs/screenshots/dashboard-1920.png)
+
+### To‘q mavzu
+
+![NetAegis dashboard, to‘q mavzu](docs/screenshots/dashboard-dark-1440.png)

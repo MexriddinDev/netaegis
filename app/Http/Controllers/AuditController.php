@@ -10,6 +10,7 @@ use App\Models\AuditControl;
 use App\Models\Control;
 use App\Models\Finding;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Services\SecurityScore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,7 @@ final class AuditController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ActivityLogger $activity): RedirectResponse
     {
         $this->authorize('create', Audit::class);
         $data = $request->validate([
@@ -60,6 +61,7 @@ final class AuditController extends Controller
 
             return $audit;
         });
+        $activity->record($request, $request->user(), 'audit.created', $audit);
 
         return to_route('audits.show', $audit)->with('toast', ['type' => 'success', 'message' => 'Audit yaratildi.']);
     }
@@ -74,7 +76,7 @@ final class AuditController extends Controller
         return Inertia::render('Audits/Show', ['audit' => $audit, 'controlEvidence' => $controlEvidence, 'canUpdate' => request()->user()->role->canManageAssessments()]);
     }
 
-    public function transition(Request $request, Audit $audit, SecurityScore $score): RedirectResponse
+    public function transition(Request $request, Audit $audit, SecurityScore $score, ActivityLogger $activity): RedirectResponse
     {
         $this->authorize('update', $audit);
         $data = $request->validate(['status' => ['required', Rule::in(['in_progress', 'reporting', 'completed', 'archived'])]]);
@@ -94,6 +96,7 @@ final class AuditController extends Controller
             $updates['completed_at'] = now();
         }
         $audit->update($updates);
+        $activity->record($request, $request->user(), 'audit.status_changed', $audit, ['status' => $next]);
 
         return back()->with('toast', ['type' => 'success', 'message' => 'Audit holati yangilandi.']);
     }

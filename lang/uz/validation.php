@@ -68,7 +68,7 @@ return [
     'attributes' => [
         'name' => 'Nomi', 'email' => 'Elektron pochta', 'password' => 'Parol', 'title' => 'Sarlavha', 'description' => 'Tavsif',
         'ip_address' => 'IP manzil', 'mac_address' => 'MAC manzil', 'criticality' => 'Muhimlik', 'segment_id' => 'Segment',
-        'owner_id' => 'Mas’ul', 'assignee_id' => 'Ijrochi', 'due_date' => 'Tuzatish muddati', 'severity' => 'Jiddiylik',
+        'owner_id' => 'Mas‘ul', 'assignee_id' => 'Ijrochi', 'due_date' => 'Tuzatish muddati', 'severity' => 'Jiddiylik',
         'status' => 'Holat', 'file' => 'Fayl', 'authorization_note' => 'Ruxsat asosi', 'scan_authorized' => 'Skanerlash ruxsati',
     ],
 ];

@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditControl;
 use App\Models\Finding;
+use App\Services\ActivityLogger;
 use App\Services\SlaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ use Illuminate\Validation\Rule;
 
 final class ChecklistController extends Controller
 {
-    public function update(Request $request, AuditControl $auditControl): RedirectResponse
+    public function update(Request $request, AuditControl $auditControl, ActivityLogger $activity): RedirectResponse
     {
         $this->authorize('update', $auditControl->audit);
         $data = $request->validate([
@@ -25,11 +26,12 @@ final class ChecklistController extends Controller
             return back()->withErrors(['note' => 'Nomuvofiq nazorat uchun dalil yoki izoh yozing.']);
         }
         $auditControl->update([...$data, 'checked_by' => $request->user()->id, 'checked_at' => now()]);
+        $activity->record($request, $request->user(), 'audit.control_updated', $auditControl, ['status' => $data['status']]);
 
         return back()->with('toast', ['type' => 'success', 'message' => 'Nazorat holati saqlandi.']);
     }
 
-    public function createFinding(Request $request, AuditControl $auditControl, SlaService $sla): RedirectResponse
+    public function createFinding(Request $request, AuditControl $auditControl, SlaService $sla, ActivityLogger $activity): RedirectResponse
     {
         $this->authorize('update', $auditControl->audit);
         abort_unless(in_array($auditControl->status, ['partial', 'non_compliant'], true), 422, 'Faqat qisman yoki nomuvofiq nazoratdan zaiflik yaratish mumkin.');
@@ -64,6 +66,7 @@ final class ChecklistController extends Controller
 
             return $finding;
         });
+        $activity->record($request, $request->user(), 'finding.created', $finding, ['source' => 'checklist', 'severity' => $finding->severity]);
 
         return to_route('findings.show', $finding)->with('toast', ['type' => 'success', 'message' => 'Checklist asosida zaiflik yaratildi.']);
     }

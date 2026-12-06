@@ -21,6 +21,11 @@ enum Role: string
         return in_array($this, [self::Admin, self::Auditor, self::Manager], true);
     }
 
+    public function canViewReports(): bool
+    {
+        return true;
+    }
+
     public function label(): string
     {
         return match ($this) {

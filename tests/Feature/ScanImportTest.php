@@ -20,7 +20,7 @@ it('imports CSV findings only when the host exists in the inventory', function (
     $asset = Asset::create(['name' => 'CSV target', 'type' => 'web_app', 'ip_address' => '10.80.0.20', 'criticality' => 2, 'environment' => 'production', 'status' => 'active']);
     $csv = "Host,Port,Name,Severity,Description,Solution,CVE\n10.80.0.20,443,Weak TLS,High,Certificate is expired,Replace certificate,CVE-2026-1234\n10.80.0.21,80,Unknown host,Low,Unknown,Fix,\n";
     $file = UploadedFile::fake()->createWithContent('findings.csv', $csv);
-    $this->actingAs($user)->post('/scans/import/csv', ['file' => $file])->assertRedirect('/findings');
+    $this->actingAs($user)->post('/scans/import/csv', ['file' => $file, 'mapping' => ['host' => 'Host', 'port' => 'Port', 'name' => 'Name', 'severity' => 'Severity', 'description' => 'Description', 'solution' => 'Solution', 'cve' => 'CVE']])->assertRedirect('/findings');
     $this->assertDatabaseHas('findings', ['title' => 'Weak TLS', 'source' => 'import', 'reporter_id' => $user->id]);
     $this->assertDatabaseCount('findings', 1);
     expect($asset->findings()->count())->toBe(1);

@@ -5,8 +5,9 @@ import { Card } from '@/components/ui/Card';
 import { uz } from '@/locales/uz';
 
 type AssetOption = { id: number; name: string; type: string; ip_address: string | null; scan_authorized: boolean; criticality: number };
-export default function Create({ assets, selectedAssetId }: { assets: AssetOption[]; selectedAssetId: number | null }) {
-    const form = useForm({ name: '', type: 'full', driver: 'simulated', asset_ids: selectedAssetId ? [selectedAssetId] : [] as number[], ports_preset: 'top100', ports: '22,80,443', timeout: 1.5 });
+type AuditOption = { id: number; code: string; title: string };
+export default function Create({ assets, audits, selectedAssetId, selectedAssetIds, selectedAuditId, defaultDriver, defaultTimeout }: { assets: AssetOption[]; audits: AuditOption[]; selectedAssetId: number | null; selectedAssetIds: number[]; selectedAuditId: number | null; defaultDriver: 'simulated' | 'real'; defaultTimeout: number }) {
+    const form = useForm({ name: '', type: 'full', driver: defaultDriver, asset_ids: selectedAssetIds.length ? selectedAssetIds : selectedAssetId ? [selectedAssetId] : [] as number[], audit_id: selectedAuditId ? String(selectedAuditId) : '', ports_preset: 'top100', ports: '22,80,443', timeout: defaultTimeout });
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
         let parsedPorts: number[] = [];
@@ -27,8 +28,9 @@ export default function Create({ assets, selectedAssetId }: { assets: AssetOptio
     return <AppShell title={uz.scan.create}><div className="page-shell"><h1 className="page-title">{uz.scan.create}</h1><p className="body-muted">{uz.scan.description}</p><Card className="scan-form-card"><form className="scan-form" onSubmit={submit}>
         <label>{uz.scan.name}<input required value={form.data.name} onChange={(e) => form.setData('name',e.target.value)} /></label>
         <label>{uz.scan.types[form.data.type as keyof typeof uz.scan.types]}<select value={form.data.type} onChange={(e) => form.setData('type',e.target.value)}>{Object.entries(uz.scan.types).map(([key,label]) => <option value={key} key={key}>{label}</option>)}</select></label>
-        <label>{uz.scan.driver}<select value={form.data.driver} onChange={(e) => form.setData('driver',e.target.value)}><option value="simulated">{uz.scan.drivers.simulated}</option><option value="real">{uz.scan.drivers.real}</option></select></label>
-        <label>{uz.scan.timeout}<input type="number" min="0.2" max="10" step="0.1" value={form.data.timeout} onChange={(e) => form.setData('timeout',Number(e.target.value))} /></label>
+        <label>{uz.scan.driver}<select value={form.data.driver} onChange={(e) => form.setData('driver',e.target.value as 'simulated' | 'real')}><option value="simulated">{uz.scan.drivers.simulated}</option><option value="real">{uz.scan.drivers.real}</option></select></label>
+        {audits.length > 0 && <label>{uz.scan.audit}<select value={form.data.audit_id} onChange={(e) => form.setData('audit_id',e.target.value)}><option value="">{uz.scan.noAudit}</option>{audits.map((audit) => <option key={audit.id} value={audit.id}>{audit.code} · {audit.title}</option>)}</select></label>}
+        <label>{uz.scan.timeout}<input type="number" min="0.5" max="5" step="0.1" value={form.data.timeout} onChange={(e) => form.setData('timeout',Number(e.target.value))} /></label>
         <label>{uz.scan.portsPreset}<select value={form.data.ports_preset} onChange={(e) => form.setData('ports_preset',e.target.value)}>{Object.entries(uz.scan.presets).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         {form.data.ports_preset === 'custom' && <label>{uz.scan.ports}<input value={form.data.ports} onChange={(e) => form.setData('ports',e.target.value)} /><small>{uz.scan.invalidPorts}</small></label>}
         <fieldset className="asset-picker scan-target-picker"><legend>{uz.scan.targets}</legend>{assets.map((asset) => <label className="checkbox-label" key={asset.id}><input type="checkbox" checked={form.data.asset_ids.includes(asset.id)} onChange={(e) => form.setData('asset_ids',e.target.checked ? [...form.data.asset_ids,asset.id] : form.data.asset_ids.filter((id) => id !== asset.id))} />{asset.name}<small>{asset.ip_address} · {asset.scan_authorized ? uz.scan.authorized : uz.scan.skipped}</small></label>)}</fieldset>
