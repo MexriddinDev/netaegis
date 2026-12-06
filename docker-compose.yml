@@ -1,0 +1,81 @@
+name: netaegis
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: netaegis
+      MYSQL_USER: netaegis
+      MYSQL_PASSWORD: netaegis_local
+      MYSQL_ROOT_PASSWORD: root_local
+    ports:
+      - "127.0.0.1:33307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-unetaegis", "-pnetaegis_local"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  app:
+    profiles: [runtime]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    environment:
+      APP_URL: http://127.0.0.1:8020
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: netaegis
+      DB_USERNAME: netaegis
+      DB_PASSWORD: netaegis_local
+    ports:
+      - "127.0.0.1:8020:8020"
+    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8020"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+  queue:
+    profiles: [runtime]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: netaegis
+      DB_USERNAME: netaegis
+      DB_PASSWORD: netaegis_local
+    command: ["php", "artisan", "queue:work", "--tries=1", "--timeout=300"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+  scheduler:
+    profiles: [runtime]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: netaegis
+      DB_USERNAME: netaegis
+      DB_PASSWORD: netaegis_local
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

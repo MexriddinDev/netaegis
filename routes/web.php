@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Controllers\ActivityController;
+use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\AuditController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\ChecklistController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FindingController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\RiskAcceptanceController;
+use App\Http\Controllers\ScanController;
+use App\Http\Controllers\ScanImportController;
+use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SegmentController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TopologyController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
+});
+Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/dev/ui', fn () => app()->environment('local') ? Inertia\Inertia::render('Dev/UiGallery') : abort(404))->name('dev.ui');
+    Route::get('/', fn () => redirect()->route('dashboard'));
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/search', SearchController::class)->name('search');
+    Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
+    Route::post('/assets', [AssetController::class, 'store'])->name('assets.store');
+    Route::post('/assets/bulk', [AssetController::class, 'bulk'])->name('assets.bulk');
+    Route::put('/assets/{asset}', [AssetController::class, 'update'])->name('assets.update');
+    Route::delete('/assets/{asset}', [AssetController::class, 'destroy'])->name('assets.destroy');
+    Route::post('/segments', [SegmentController::class, 'store'])->name('segments.store');
+    Route::put('/segments/{segment}', [SegmentController::class, 'update'])->name('segments.update');
+    Route::delete('/segments/{segment}', [SegmentController::class, 'destroy'])->name('segments.destroy');
+    Route::get('/assets/topology', [TopologyController::class, 'index'])->name('assets.topology');
+    Route::patch('/assets/topology/positions', [TopologyController::class, 'savePositions'])->name('assets.topology.positions');
+    Route::get('/assets/{asset}', [AssetController::class, 'show'])->name('assets.show');
+    Route::get('/audits', [AuditController::class, 'index'])->name('audits.index');
+    Route::post('/audits', [AuditController::class, 'store'])->name('audits.store');
+    Route::patch('/audits/{audit}/status', [AuditController::class, 'transition'])->name('audits.status');
+    Route::get('/audits/{audit}', [AuditController::class, 'show'])->name('audits.show');
+    Route::patch('/audit-controls/{auditControl}', [ChecklistController::class, 'update'])->name('audit-controls.update');
+    Route::post('/audit-controls/{auditControl}/evidence', [AttachmentController::class, 'storeEvidence'])->name('audit-controls.evidence');
+    Route::post('/audit-controls/{auditControl}/findings', [ChecklistController::class, 'createFinding'])->name('audit-controls.findings.store');
+    Route::get('/scans', [ScanController::class, 'index'])->name('scans.index');
+    Route::get('/scans/create', [ScanController::class, 'create'])->name('scans.create');
+    Route::post('/scans', [ScanController::class, 'store'])->name('scans.store');
+    Route::get('/scans/import', [ScanImportController::class, 'create'])->name('scans.import');
+    Route::post('/scans/import/nmap', [ScanImportController::class, 'nmap'])->name('scans.import.nmap');
+    Route::post('/scans/import/csv', [ScanImportController::class, 'csv'])->name('scans.import.csv');
+    Route::get('/scans/{scan}', [ScanController::class, 'show'])->name('scans.show');
+    Route::get('/scans/{scan}/progress', [ScanController::class, 'progress'])->name('scans.progress');
+    Route::post('/scans/{scan}/cancel', [ScanController::class, 'cancel'])->name('scans.cancel');
+    Route::post('/scans/{scan}/rerun', [ScanController::class, 'rerun'])->name('scans.rerun');
+    Route::get('/findings', [FindingController::class, 'index'])->name('findings.index');
+    Route::post('/findings', [FindingController::class, 'store'])->name('findings.store');
+    Route::get('/findings/board', [FindingController::class, 'board'])->name('findings.board');
+    Route::get('/findings/{finding}', [FindingController::class, 'show'])->name('findings.show');
+    Route::post('/findings/{finding}/transition', [FindingController::class, 'transition'])->name('findings.transition');
+    Route::post('/findings/{finding}/comments', [FindingController::class, 'comment'])->name('findings.comments.store');
+    Route::post('/findings/{finding}/tasks', [FindingController::class, 'addTask'])->name('findings.tasks.store');
+    Route::patch('/finding-tasks/{task}', [FindingController::class, 'toggleTask'])->name('finding-tasks.toggle');
+    Route::post('/findings/{finding}/attachments', [AttachmentController::class, 'store'])->name('findings.attachments.store');
+    Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])->middleware('signed')->name('attachments.download');
+    Route::delete('/attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
+    Route::post('/findings/{finding}/risk-acceptances', [RiskAcceptanceController::class, 'store'])->name('findings.risk-acceptances.store');
+    Route::post('/risk-acceptances/{riskAcceptance}/decision', [RiskAcceptanceController::class, 'decide'])->name('risk-acceptances.decision');
+    Route::patch('/findings/{finding}/assignee', [FindingController::class, 'assign'])->name('findings.assignee.update');
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/create', [ReportController::class, 'create'])->name('reports.create');
+    Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
+    Route::get('/reports/{report}/preview', [ReportController::class, 'preview'])->name('reports.preview');
+    Route::get('/reports/{report}/download', [ReportController::class, 'download'])->name('reports.download');
+    Route::middleware('can:manage-system')->group(function (): void {
+        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
+        Route::get('/activity/export', [ActivityController::class, 'export'])->name('activity.export');
+        Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.index');
+        Route::patch('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    });
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::patch('/profile/theme', [ProfileController::class, 'theme'])->name('profile.theme');
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+    Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+});
