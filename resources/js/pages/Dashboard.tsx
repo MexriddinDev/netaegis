@@ -37,7 +37,7 @@ interface DashboardProps extends SharedProps {
     riskyAssets: Array<{ id: number; name: string; type: keyof typeof uz.assets.types; ip_address: string | null; criticality: number; findings_count: number }>;
     audits: Array<{ id: number; title: string; status: string; checked_controls: number; controls_count: number; start_date: string; end_date: string }>;
     dueSoon: Array<{ id: number; code: string; title: string; severity: keyof typeof uz.findings.severities; due_date: string; assignee: { name: string } | null }>;
-    recentActivity: Array<{ id: number; action: string; subject_type: string; subject_id: number; created_at: string; user: { name: string } | null }>;
+    recentActivity: Array<{ id: number; action: string; subject_type: string | null; subject_id: number | null; created_at: string; user: { name: string } | null }>;
     recentScans: Array<{ id: number; name: string; status: keyof typeof uz.scan.statuses; targets_count: number; summary: { findings_new?: number } | null; created_at: string }>;
     myFindings: Array<{ id: number; code: string; title: string; severity: keyof typeof uz.findings.severities; status: keyof typeof uz.findings.statuses; due_date: string | null }>;
     dueSoonCount: number;
@@ -60,7 +60,10 @@ export default function Dashboard({ metrics, trend, severity, riskyAssets, audit
     const now = new Date();
     const dateText = formatUzDate(now);
     const actionName = (action: string) => (uz.activity.actionNames as Record<string, string>)[action] ?? action.replaceAll('_', ' ');
-    const subjectUrl = (subjectType: string, id: number): string | null => subjectType.endsWith('\\Finding') ? `/findings/${id}` : subjectType.endsWith('\\Asset') ? (canViewAssets ? `/assets/${id}` : null) : subjectType.endsWith('\\Audit') ? (canViewAudits ? `/audits/${id}` : null) : subjectType.endsWith('\\Scan') ? (canViewScans ? `/scans/${id}` : null) : null;
+    const subjectUrl = (subjectType: string | null, id: number | null): string | null => {
+        if (!subjectType || id === null) return null;
+        return subjectType.endsWith('\\Finding') ? `/findings/${id}` : subjectType.endsWith('\\Asset') ? (canViewAssets ? `/assets/${id}` : null) : subjectType.endsWith('\\Audit') ? (canViewAudits ? `/audits/${id}` : null) : subjectType.endsWith('\\Scan') ? (canViewScans ? `/scans/${id}` : null) : null;
+    };
 
     return (
         <AppShell title={uz.navigation.dashboard}>
