@@ -1,0 +1,72 @@
+services:
+  - type: pserv
+    name: netaegis-mysql
+    runtime: image
+    image:
+      url: docker.io/library/mysql:8.0
+    plan: 0.5c-512mb
+    region: singapore
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 1
+    envVars:
+      - key: MYSQL_DATABASE
+        value: netaegis
+      - key: MYSQL_USER
+        value: netaegis
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+
+  - type: web
+    name: netaegis
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /login
+    initialDeployHook: php artisan db:seed --force
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_NAME
+        value: NetAegis
+      - key: APP_URL
+        fromService:
+          name: netaegis
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: APP_KEY
+        generateValue: true
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        fromService:
+          name: netaegis-mysql
+          type: pserv
+          property: host
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_DATABASE
+        value: netaegis
+      - key: DB_USERNAME
+        value: netaegis
+      - key: DB_PASSWORD
+        fromService:
+          name: netaegis-mysql
+          type: pserv
+          envVarKey: MYSQL_PASSWORD
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: SCAN_DRIVER
+        value: simulated
